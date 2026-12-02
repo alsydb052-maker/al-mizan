@@ -1,0 +1,2772 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#059669">
+  <title>الميزان — عداد مصروف البيت اليومي</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #059669;
+      --primary-light: #d1fae5;
+      --primary-dark: #047857;
+      --safe-grad: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      --warn-grad: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+      --danger-grad: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
+      --amber: #d97706;
+      --amber-light: #fef3c7;
+      --coral: #e11d48;
+      --coral-light: #ffe4e6;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 14px 34px rgba(5, 150, 105, 0.25);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --font: "Segoe UI", Tahoma, "Geeza Pro", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #131c2e;
+      --surface-2: #1b263b;
+      --border: #25334d;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #10b981;
+      --primary-light: rgba(16, 185, 129, 0.16);
+      --primary-dark: #059669;
+      --amber-light: rgba(245, 158, 11, 0.18);
+      --coral-light: rgba(244, 63, 94, 0.18);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      background: var(--bg);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 92px;
+    }
+
+    @media (min-width: 520px) {
+      body {
+        padding: 16px 0;
+      }
+      .app-shell {
+        min-height: calc(100vh - 32px);
+        border-radius: 28px;
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-md);
+        overflow: hidden;
+      }
+    }
+
+    /* Top Header & Widget Bar */
+    .top-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--safe-grad);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: block;
+      margin-top: -2px;
+    }
+
+    .icon-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Widget-like compact status strip */
+    .widget-strip {
+      margin-top: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .widget-strip strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .widget-copy-btn {
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Main Content Area */
+    .screen {
+      display: none;
+      padding: 14px 16px 24px;
+      flex: 1;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Hero Traffic-Light Card */
+    .hero-card {
+      border-radius: 22px;
+      padding: 20px 18px;
+      color: #ffffff;
+      background: var(--safe-grad);
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+      transition: background 0.3s ease;
+    }
+
+    .hero-card.status-safe {
+      background: var(--safe-grad);
+      box-shadow: 0 12px 30px rgba(5, 150, 105, 0.28);
+    }
+
+    .hero-card.status-warning {
+      background: var(--warn-grad);
+      box-shadow: 0 12px 30px rgba(217, 119, 6, 0.28);
+    }
+
+    .hero-card.status-austerity {
+      background: var(--danger-grad);
+      box-shadow: 0 12px 30px rgba(225, 29, 72, 0.28);
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .hero-label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      opacity: 0.92;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      font-size: 0.78rem;
+      font-weight: 700;
+      backdrop-filter: blur(4px);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ffffff;
+    }
+
+    .hero-amount {
+      font-size: 2.9rem;
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      margin: 4px 0 6px;
+      direction: ltr;
+      text-align: right;
+    }
+
+    .hero-currency {
+      font-size: 1.25rem;
+      font-weight: 700;
+      opacity: 0.9;
+      margin-right: 4px;
+    }
+
+    .hero-sub {
+      font-size: 0.84rem;
+      opacity: 0.92;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    /* Alert / Action Banners inside Home */
+    .alert-banner {
+      margin-top: 12px;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .alert-banner.deficit {
+      background: var(--coral-light);
+      color: var(--coral);
+      border: 1px solid rgba(225, 29, 72, 0.25);
+    }
+
+    .alert-banner.austerity {
+      background: var(--amber-light);
+      color: #b45309;
+      border: 1px solid rgba(217, 119, 6, 0.25);
+    }
+
+    [data-theme="dark"] .alert-banner.austerity {
+      color: #fbbf24;
+    }
+
+    .btn-mini {
+      border: none;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      background: var(--coral);
+      color: #fff;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-top: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    /* Dual Pace Bar */
+    .pace-sentence {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .progress-row {
+      margin-bottom: 8px;
+    }
+
+    .progress-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .progress-track {
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .fill-time { background: #64748b; }
+    .fill-safe { background: #10b981; }
+    .fill-warning { background: #f59e0b; }
+    .fill-austerity { background: #f43f5e; }
+
+    /* Compact 3-Stat Row */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 8px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-val {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .stat-val.jar {
+      color: var(--primary);
+    }
+
+    /* Expense Items */
+    .expense-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .expense-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .expense-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .cat-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .expense-info {
+      min-width: 0;
+    }
+
+    .expense-cat {
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .jar-tag {
+      font-size: 0.68rem;
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    .expense-note {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 170px;
+    }
+
+    .expense-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .expense-amount {
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .row-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .row-btn:hover {
+      color: var(--text);
+    }
+
+    .row-btn.del:hover {
+      color: var(--coral);
+      border-color: var(--coral);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 20px 10px;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+    }
+
+    /* Envelopes & Bills & Wishlist */
+    .bill-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 8px;
+    }
+
+    .bill-item.paid {
+      opacity: 0.78;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .bill-check {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      color: #fff;
+    }
+
+    .bill-item.paid .bill-check {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .jar-hero {
+      background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .jar-hero-amount {
+      font-size: 2rem;
+      font-weight: 900;
+      margin: 4px 0 8px;
+    }
+
+    .jar-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .jar-btn {
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border-radius: 10px;
+      padding: 8px 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .wish-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 8px;
+    }
+
+    .wish-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-top: 3px;
+    }
+
+    .wish-badge.ready {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .wish-badge.wait {
+      background: var(--amber-light);
+      color: var(--amber);
+    }
+
+    /* Inline Form */
+    .inline-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-primary {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 16px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      background: var(--coral);
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Summary & Donut Chart */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.86rem;
+    }
+
+    .summary-row span {
+      color: var(--text-muted);
+    }
+
+    .summary-row strong {
+      font-weight: 800;
+    }
+
+    .chart-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    .chart-legend {
+      flex: 1;
+      min-width: 170px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+    }
+
+    .legend-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .day-group {
+      margin-top: 14px;
+    }
+
+    .day-group-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      padding: 0 4px;
+    }
+
+    /* Floating Action Button */
+    .fab {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      border: none;
+      border-radius: 999px;
+      padding: 13px 26px;
+      background: var(--safe-grad);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 800;
+      box-shadow: 0 10px 26px rgba(5, 150, 105, 0.38);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+
+    .fab:active {
+      transform: translateX(-50%) scale(0.95);
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 6px 8px 10px;
+      z-index: 25;
+    }
+
+    @media (min-width: 520px) {
+      .bottom-nav {
+        bottom: 16px;
+        border-radius: 0 0 28px 28px;
+      }
+      .fab {
+        bottom: 92px;
+      }
+    }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 4px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      border-radius: 12px;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    /* Modals & Bottom Sheets */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .backdrop.open {
+      display: flex;
+    }
+
+    .backdrop.center {
+      align-items: center;
+      padding: 16px;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border-radius: 24px 24px 0 0;
+      padding: 16px 16px 20px;
+      max-height: 92vh;
+      overflow-y: auto;
+      animation: slideUp 0.22s ease;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border-radius: 22px;
+      padding: 20px;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-md);
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(40px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-handle {
+      width: 42px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border);
+      margin: 0 auto 12px;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .sheet-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    /* Quick Add Numpad */
+    .amount-display {
+      background: var(--surface-2);
+      border: 2px solid var(--primary);
+      border-radius: 16px;
+      padding: 12px 16px;
+      text-align: center;
+      font-size: 2rem;
+      font-weight: 900;
+      margin-bottom: 12px;
+      direction: ltr;
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .cat-chip {
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-align: center;
+      transition: all 0.12s ease;
+    }
+
+    .cat-chip.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary-dark);
+    }
+
+    [data-theme="dark"] .cat-chip.selected {
+      color: #6ee7b7;
+    }
+
+    .cat-chip-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .switch {
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--border);
+      position: relative;
+      transition: background 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s ease;
+    }
+
+    .switch.on {
+      background: var(--primary);
+    }
+
+    .switch.on::after {
+      transform: translateX(-20px);
+    }
+
+    .numpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+      direction: ltr;
+    }
+
+    .num-key {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 14px;
+      height: 50px;
+      font-size: 1.3rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .num-key:active {
+      background: var(--primary-light);
+      transform: scale(0.96);
+    }
+
+    /* Onboarding Overlay */
+    .onboarding {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 80;
+      display: none;
+      justify-content: center;
+      overflow-y: auto;
+      padding: 20px 16px;
+    }
+
+    .onboarding.open {
+      display: flex;
+    }
+
+    .onboarding-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px 20px;
+      margin: auto;
+      box-shadow: var(--shadow-md);
+    }
+
+    .step-dots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .step-dot {
+      width: 28px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+    }
+
+    .step-dot.active {
+      background: var(--primary);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .preset-chip {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .preset-chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .settings-section {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .settings-section:last-child {
+      border-bottom: none;
+    }
+
+    .settings-section h4 {
+      font-size: 0.88rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+      color: var(--primary);
+    }
+
+    .radio-card {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      display: block;
+    }
+
+    .radio-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .radio-card strong {
+      display: block;
+      font-size: 0.86rem;
+    }
+
+    .radio-card small {
+      color: var(--text-muted);
+      font-size: 0.76rem;
+    }
+
+    .hidden-input {
+      display: none;
+    }
+  </style>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="top-row">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="3" x2="12" y2="21"></line>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+              <line x1="5" y1="7" x2="19" y2="7"></line>
+              <path d="M5 7l-2.5 6a3 3 0 0 0 5 0L5 7z"></path>
+              <path d="M19 7l-2.5 6a3 3 0 0 0 5 0L19 7z"></path>
+            </svg>
+          </div>
+          <div>
+            <span class="brand-title">الميزان</span>
+            <span class="brand-sub" id="cycleRangeLabel">دورة الشهر المالي</span>
+          </div>
+        </div>
+        <div class="icon-actions">
+          <button class="icon-btn" id="themeToggleBtn" title="الوضع الليلي / النهاري" aria-label="تبديل المظهر">
+            <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+          <button class="icon-btn" id="openSettingsBtn" title="الإعدادات" aria-label="الإعدادات">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="widget-strip">
+        <div id="widgetText">باقي <strong>0 ج.م</strong> | المتاح اليوم <strong>0 ج.م</strong></div>
+        <button class="widget-copy-btn" id="copySummaryBtn">نسخ</button>
+      </div>
+    </header>
+
+    <!-- Screen 1: Home (Daily Counter) -->
+    <main class="screen active" id="screen-home">
+      <section class="hero-card status-safe" id="heroCard">
+        <div class="hero-top">
+          <span class="hero-label">المتاح لك اليوم</span>
+          <span class="status-pill">
+            <span class="status-dot"></span>
+            <span id="statusBadgeText">أمان</span>
+          </span>
+        </div>
+        <div class="hero-amount" id="availableTodayValue">0 <span class="hero-currency">ج.م</span></div>
+        <div class="hero-sub">
+          <span id="todayLimitSub">الحد اليومي: 0 ج.م</span>
+          <span id="todaySpentSub">صرفت اليوم: 0 ج.م</span>
+        </div>
+      </section>
+
+      <!-- Dynamic Deficit Cover Banner -->
+      <div class="alert-banner deficit" id="deficitBanner" style="display:none;">
+        <span id="deficitBannerText">تجاوزت الحد اليومي!</span>
+        <button class="btn-mini" id="coverDeficitBtn">تغطية من الحصالة</button>
+      </div>
+
+      <!-- Dynamic Austerity Advice Bar -->
+      <div class="alert-banner austerity" id="austerityBanner" style="display:none;">
+        <span id="austerityBannerText">وضع التقشف: الحد اليومي الأدنى للوصول لآخر الشهر بسلام</span>
+      </div>
+
+      <!-- Dual Progress & Pace Card -->
+      <section class="card">
+        <div class="pace-sentence" id="paceSentence">معدل صرفك متوازن تماماً مع أيام الشهر</div>
+        <div class="progress-row">
+          <div class="progress-meta">
+            <span>الأيام المنقضية من الشهر</span>
+            <strong id="timePctLabel">0%</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill fill-time" id="timeProgressBar" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-meta">
+            <span>الميزانية المرنة المستهلكة</span>
+            <strong id="budgetPctLabel">0%</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill fill-safe" id="budgetProgressBar" style="width:0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Compact 3-Stat Row -->
+      <section class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">المتبقي من الشهر</div>
+          <div class="stat-val" id="statRemainingMonth">0 ج.م</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">الأيام المتبقية</div>
+          <div class="stat-val" id="statRemainingDays">0 يوم</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">حصالة الطوارئ</div>
+          <div class="stat-val jar" id="statEmergencyJar">0 ج.م</div>
+        </div>
+      </section>
+
+      <!-- Today's Expenses Mini-List -->
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">مصاريف اليوم</h3>
+          <span style="font-size:0.78rem;color:var(--text-muted);" id="todayCountLabel">0 عمليات</span>
+        </div>
+        <div class="expense-list" id="todayExpensesList"></div>
+      </section>
+    </main>
+
+    <!-- Screen 2: Envelopes & Wishlist -->
+    <section class="screen" id="screen-envelopes">
+      <!-- Emergency Piggy Bank -->
+      <div class="jar-hero">
+        <div style="font-size:0.86rem;opacity:0.9;">حصالة الطوارئ (المدخرات اليومية)</div>
+        <div class="jar-hero-amount" id="jarMainBalance">0 ج.م</div>
+        <div style="font-size:0.76rem;opacity:0.9;" id="jarBreakdownText">فائض يومي: 0 ج.م • وفر فواتير: 0 ج.م</div>
+        <div class="jar-actions">
+          <button class="jar-btn" id="jarToBudgetBtn">تحويل للميزانية</button>
+          <button class="jar-btn" id="jarWithdrawBtn">سحب طارئ</button>
+          <button class="jar-btn" id="jarDepositBtn">إيداع إضافي</button>
+        </div>
+      </div>
+
+      <!-- Fixed Bills Envelope -->
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">ظرف الفواتير الثابتة</h3>
+          <span style="font-size:0.8rem;font-weight:700;color:var(--primary);" id="billsSummaryLabel">0 ج.م</span>
+        </div>
+        <div id="billsList"></div>
+        <div class="inline-form">
+          <input type="text" class="input" id="newBillName" placeholder="اسم الفاتورة (كهرباء، نت...)">
+          <input type="number" class="input" id="newBillAmount" placeholder="المبلغ" style="max-width:105px;" min="1">
+          <button class="btn-primary" id="addBillBtn">إضافة</button>
+        </div>
+      </section>
+
+      <!-- Deferred Wishlist -->
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">قائمة المشتريات المؤجلة</h3>
+          <span style="font-size:0.76rem;color:var(--text-muted);">مرتبطة بالحصالة</span>
+        </div>
+        <div id="wishlistContainer"></div>
+        <div class="inline-form">
+          <input type="text" class="input" id="newWishName" placeholder="شيء غير ضروري حالياً...">
+          <input type="number" class="input" id="newWishPrice" placeholder="السعر" style="max-width:105px;" min="1">
+          <button class="btn-primary" id="addWishBtn">إضافة</button>
+        </div>
+      </section>
+    </section>
+
+    <!-- Screen 3: History & Monthly Summary -->
+    <section class="screen" id="screen-history">
+      <!-- Monthly Summary Card (3 Core Questions) -->
+      <section class="card" style="margin-top:0;">
+        <div class="card-header">
+          <h3 class="card-title">ملخص الشهر الحالي</h3>
+          <span style="font-size:0.76rem;color:var(--text-muted);" id="summaryTotalSpentLabel">إجمالي: 0 ج.م</span>
+        </div>
+        <div class="summary-grid">
+          <div class="summary-row">
+            <span>1. أكثر بند استهلاكاً</span>
+            <strong id="sumTopCategory">—</strong>
+          </div>
+          <div class="summary-row">
+            <span>2. أكثر يوم صرفاً في الأسبوع</span>
+            <strong id="sumTopWeekday">—</strong>
+          </div>
+          <div class="summary-row">
+            <span>3. الوفر أو العجز حتى الآن</span>
+            <strong id="sumNetVariance">—</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- Category Distribution Donut Chart -->
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">توزيع المصاريف على الفئات</h3>
+        </div>
+        <div class="chart-wrap">
+          <svg id="donutChartSvg" width="144" height="144" viewBox="0 0 144 144" aria-label="رسم بياني لتوزيع المصاريف"></svg>
+          <div class="chart-legend" id="chartLegend"></div>
+        </div>
+      </section>
+
+      <!-- Full Daily History -->
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">سجل المصاريف اليومي</h3>
+          <span style="font-size:0.76rem;color:var(--text-muted);" id="historyCountLabel">0 عمليات</span>
+        </div>
+        <div id="fullHistoryContainer"></div>
+      </section>
+    </section>
+
+    <!-- Floating Quick-Add Button -->
+    <button class="fab" id="openQuickAddBtn">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      <span>تسجيل مصروف</span>
+    </button>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="التنقل الرئيسي">
+      <button class="nav-item active" data-tab="home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path>
+        </svg>
+        <span>اليوم</span>
+      </button>
+      <button class="nav-item" data-tab="envelopes">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+          <path d="M2 10h20"></path>
+        </svg>
+        <span>الأظرف</span>
+      </button>
+      <button class="nav-item" data-tab="history">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path>
+          <path d="M22 12A10 10 0 0 0 12 2v10z"></path>
+        </svg>
+        <span>السجل</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Quick Add / Edit Expense Bottom Sheet -->
+  <div class="backdrop" id="quickAddBackdrop">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="quickAddTitle">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 class="sheet-title" id="quickAddTitle">تسجيل مصروف سريع</h3>
+        <button class="icon-btn" id="closeQuickAddBtn" aria-label="إغلاق">✕</button>
+      </div>
+
+      <div class="amount-display" id="numpadDisplay">0</div>
+
+      <div class="cat-grid" id="quickAddCategories"></div>
+
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <input type="text" class="input" id="expenseNoteInput" placeholder="ملاحظة اختيارية (مثلاً: خضار، مواصلات...)">
+        <input type="date" class="input" id="expenseDateInput" style="max-width:145px;">
+      </div>
+
+      <div class="toggle-row" id="fromJarToggleRow" role="switch" aria-checked="false" tabindex="0">
+        <span>خصم من حصالة الطوارئ</span>
+        <div class="switch" id="fromJarSwitch"></div>
+      </div>
+
+      <div class="numpad" id="numpadGrid">
+        <button class="num-key" data-key="1">1</button>
+        <button class="num-key" data-key="2">2</button>
+        <button class="num-key" data-key="3">3</button>
+        <button class="num-key" data-key="4">4</button>
+        <button class="num-key" data-key="5">5</button>
+        <button class="num-key" data-key="6">6</button>
+        <button class="num-key" data-key="7">7</button>
+        <button class="num-key" data-key="8">8</button>
+        <button class="num-key" data-key="9">9</button>
+        <button class="num-key" data-key=".">.</button>
+        <button class="num-key" data-key="0">0</button>
+        <button class="num-key" data-key="back" aria-label="مسح">⌫</button>
+      </div>
+
+      <button class="btn-primary" id="saveExpenseBtn" style="width:100%;margin-top:12px;padding:13px;font-size:1rem;">حفظ المصروف</button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="backdrop center" id="settingsBackdrop">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="sheet-header">
+        <h3 class="sheet-title" id="settingsTitle">إعدادات الميزان</h3>
+        <button class="icon-btn" id="closeSettingsBtn" aria-label="إغلاق">✕</button>
+      </div>
+
+      <div class="settings-section">
+        <h4>الميزانية والعملة</h4>
+        <div class="form-group">
+          <label class="form-label" for="setBudgetInput">الميزانية الشهرية الكلية</label>
+          <input type="number" class="input" id="setBudgetInput" min="1">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="form-group">
+            <label class="form-label" for="setStartDayInput">يوم بداية الشهر المالي</label>
+            <input type="number" class="input" id="setStartDayInput" min="1" max="31">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="setCurrencyInput">رمز العملة</label>
+            <input type="text" class="input" id="setCurrencyInput" maxlength="8">
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h4>قاعدة الفائض اليومي</h4>
+        <label class="radio-card" id="modeStrictCard">
+          <input type="radio" name="surplusMode" value="strict" style="display:none;">
+          <strong>الوضع الصارم (حصالة الطوارئ) — افتراضي</strong>
+          <small>يُرحّل أي فائض يومي تلقائياً للحصالة ليبقى حدك اليومي ثابتاً ومنضبطاً.</small>
+        </label>
+        <label class="radio-card" id="modeFlexibleCard">
+          <input type="radio" name="surplusMode" value="flexible" style="display:none;">
+          <strong>الوضع المرن (ترحيل للأيام القادمة)</strong>
+          <small>يبقى الفائض داخل الميزانية المرنة ليرتفع الحد اليومي تلقائياً لباقي الشهر.</small>
+        </label>
+      </div>
+
+      <div class="settings-section">
+        <h4>تخصيص أسماء الفئات</h4>
+        <div id="settingsCategoriesList" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
+      </div>
+
+      <div class="settings-section">
+        <h4>البيانات وأرشفة الشهر</h4>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button class="btn-secondary" id="exportJsonBtn" style="flex:1;">تصدير JSON</button>
+          <button class="btn-secondary" id="importJsonBtn" style="flex:1;">استيراد JSON</button>
+          <input type="file" id="importJsonFile" accept=".json,application/json" class="hidden-input">
+        </div>
+        <button class="btn-danger" id="archiveMonthBtn" style="width:100%;margin-top:8px;">أرشفة الشهر وبدء شهر جديد</button>
+      </div>
+
+      <button class="btn-primary" id="saveSettingsBtn" style="width:100%;margin-top:12px;">حفظ الإعدادات</button>
+    </div>
+  </div>
+
+  <!-- Generic Action Modal (Bill Pay / Jar Action / Archive Confirm) -->
+  <div class="backdrop center" id="actionModalBackdrop">
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <div class="sheet-header">
+        <h3 class="sheet-title" id="actionModalTitle">تأكيد</h3>
+        <button class="icon-btn" id="closeActionModalBtn" aria-label="إغلاق">✕</button>
+      </div>
+      <p id="actionModalDesc" style="font-size:0.86rem;color:var(--text-muted);margin-bottom:12px;"></p>
+      <div id="actionModalInputWrap" class="form-group" style="display:none;">
+        <label class="form-label" id="actionModalInputLabel" for="actionModalInput">المبلغ</label>
+        <input type="number" class="input" id="actionModalInput" min="0" step="any">
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn-secondary" id="actionModalCancelBtn">إلغاء</button>
+        <button class="btn-primary" id="actionModalConfirmBtn">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-Launch Quick Onboarding -->
+  <div class="onboarding" id="onboardingOverlay">
+    <div class="onboarding-card">
+      <div style="text-align:center;margin-bottom:16px;">
+        <div class="brand-icon" style="width:52px;height:52px;border-radius:16px;margin:0 auto 10px;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="3" x2="12" y2="21"></line>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="5" y1="7" x2="19" y2="7"></line>
+            <path d="M5 7l-2.5 6a3 3 0 0 0 5 0L5 7z"></path>
+            <path d="M19 7l-2.5 6a3 3 0 0 0 5 0L19 7z"></path>
+          </svg>
+        </div>
+        <h1 style="font-size:1.35rem;font-weight:900;">مرحباً بك في «الميزان»</h1>
+        <p style="font-size:0.84rem;color:var(--text-muted);margin-top:4px;">عدادك اليومي لتصل لآخر الشهر بسلام وبدون إنترنت</p>
+      </div>
+
+      <div class="step-dots">
+        <div class="step-dot active" id="obDot1"></div>
+        <div class="step-dot" id="obDot2"></div>
+      </div>
+
+      <!-- Step 1 -->
+      <div id="obStep1">
+        <div class="form-group">
+          <label class="form-label" for="obBudgetInput">الميزانية الشهرية الكلية</label>
+          <input type="number" class="input" id="obBudgetInput" value="5000" min="1" placeholder="مثلاً: 5000">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="form-group">
+            <label class="form-label" for="obStartDayInput">يوم بداية الشهر (الراتب)</label>
+            <input type="number" class="input" id="obStartDayInput" value="1" min="1" max="31">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="obCurrencyInput">العملة</label>
+            <input type="text" class="input" id="obCurrencyInput" value="ج.م" maxlength="8">
+          </div>
+        </div>
+        <button class="btn-primary" id="obNextBtn" style="width:100%;padding:12px;margin-top:6px;">التالي: الالتزامات الثابتة</button>
+        <button class="btn-secondary" id="obDemoBtn" style="width:100%;padding:10px;margin-top:8px;font-size:0.82rem;">تجربة سريعة ببيانات نموذجية</button>
+      </div>
+
+      <!-- Step 2 -->
+      <div id="obStep2" style="display:none;">
+        <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:10px;">أضف فواتيرك الثابتة لعزلها تلقائياً قبل حساب مصروفك اليومي:</p>
+        <div class="chip-row" id="obPresetBills">
+          <button class="preset-chip" data-name="كهرباء" data-amt="350">+ كهرباء</button>
+          <button class="preset-chip" data-name="إنترنت" data-amt="250">+ إنترنت</button>
+          <button class="preset-chip" data-name="غاز ومياه" data-amt="150">+ غاز ومياه</button>
+          <button class="preset-chip" data-name="إيجار" data-amt="1500">+ إيجار</button>
+        </div>
+        <div class="inline-form" style="margin-bottom:10px;">
+          <input type="text" class="input" id="obBillName" placeholder="اسم الفاتورة">
+          <input type="number" class="input" id="obBillAmt" placeholder="المبلغ" style="max-width:100px;" min="1">
+          <button class="btn-secondary" id="obAddBillBtn">إضافة</button>
+        </div>
+        <div id="obBillsPreview" style="margin-bottom:12px;max-height:150px;overflow-y:auto;"></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-secondary" id="obSkipBtn" style="flex:1;">تخطي والبدء</button>
+          <button class="btn-primary" id="obFinishBtn" style="flex:2;">ابدأ الآن</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toastEl"></div>
+
+  <!-- Independent Budget Engine Module -->
+  <script src="./budget-engine.js"></script>
+
+  <!-- UI Controller & LocalStorage Persistence -->
+  <script>
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'al_mizan_state_v1';
+  const Engine = window.BudgetEngine;
+
+  const ICONS = {
+    utensils: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>',
+    bolt: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    car: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 17H3a1 1 0 0 1-1-1v-4l2.5-6h15L22 12v4a1 1 0 0 1-1 1h-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>',
+    users: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    shield: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
+  };
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function createDefaultState() {
+    return {
+      onboarded: false,
+      theme: 'light',
+      settings: {
+        monthlyBudget: 5000,
+        startDay: 1,
+        surplusMode: 'strict',
+        currency: 'ج.م',
+        openingJarBalance: 0
+      },
+      categories: Engine.DEFAULT_CATEGORIES.map(function (c) { return Object.assign({}, c); }),
+      bills: [],
+      expenses: [],
+      jarTransactions: [],
+      wishlist: [],
+      archives: []
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createDefaultState();
+      const parsed = JSON.parse(raw);
+      const base = createDefaultState();
+      return {
+        onboarded: Boolean(parsed.onboarded),
+        theme: parsed.theme === 'dark' ? 'dark' : 'light',
+        settings: Object.assign({}, base.settings, parsed.settings || {}),
+        categories: Array.isArray(parsed.categories) && parsed.categories.length === 5
+          ? parsed.categories
+          : base.categories,
+        bills: Array.isArray(parsed.bills) ? parsed.bills : [],
+        expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+        jarTransactions: Array.isArray(parsed.jarTransactions) ? parsed.jarTransactions : [],
+        wishlist: Array.isArray(parsed.wishlist) ? parsed.wishlist : [],
+        archives: Array.isArray(parsed.archives) ? parsed.archives : []
+      };
+    } catch (e) {
+      return createDefaultState();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    } catch (e) {
+      // Sandbox storage fallback: state remains in memory
+    }
+  }
+
+  let appState = loadState();
+  let currentTodayStr = Engine.toDateStr(new Date());
+  let currentTab = 'home';
+
+  // Quick Add State
+  let qaAmountStr = '0';
+  let qaCategoryId = 'food';
+  let qaFromJar = false;
+  let qaEditId = null;
+
+  // Onboarding Temp Bills
+  let obTempBills = [];
+
+  // Action Modal callback
+  let pendingModalAction = null;
+
+  function showToast(msg) {
+    const el = document.getElementById('toastEl');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () {
+      el.classList.remove('show');
+    }, 2400);
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function getCategory(id) {
+    for (let i = 0; i < appState.categories.length; i++) {
+      if (appState.categories[i].id === id) return appState.categories[i];
+    }
+    return appState.categories[0];
+  }
+
+  function formatDateArabic(dateStr) {
+    const d = Engine.parseDateStr(dateStr);
+    const dayName = Engine.AR_WEEKDAYS[d.getDay()];
+    return dayName + ' ' + d.getDate() + '/' + (d.getMonth() + 1);
+  }
+
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', appState.theme);
+    const icon = document.getElementById('themeIcon');
+    if (appState.theme === 'dark') {
+      icon.innerHTML = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+    } else {
+      icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+    }
+  }
+
+  function renderAll() {
+    const calc = Engine.calculateState(appState, currentTodayStr);
+    const curr = calc.currency;
+
+    // Header & Widget bar
+    document.getElementById('cycleRangeLabel').textContent =
+      'دورة: ' + calc.cycle.startStr.slice(5) + ' ← ' + calc.cycle.endStr.slice(5);
+    document.getElementById('widgetText').innerHTML =
+      'باقي <strong>' + Engine.formatCurrency(calc.remainingFlexEndOfToday, curr) +
+      '</strong> | المتاح اليوم <strong>' + Engine.formatCurrency(calc.availableToday, curr) + '</strong>';
+
+    // Hero Card
+    const heroCard = document.getElementById('heroCard');
+    heroCard.className = 'hero-card status-' + calc.status;
+    document.getElementById('statusBadgeText').textContent = calc.statusLabel;
+
+    const availEl = document.getElementById('availableTodayValue');
+    availEl.innerHTML = Engine.formatNumber(calc.availableToday) +
+      ' <span class="hero-currency">' + escapeHtml(curr) + '</span>';
+
+    document.getElementById('todayLimitSub').textContent =
+      'الحد اليومي: ' + Engine.formatCurrency(calc.todayDailyLimit, curr);
+    document.getElementById('todaySpentSub').textContent =
+      'صرفت اليوم: ' + Engine.formatCurrency(calc.todayFlexSpent, curr);
+
+    // Deficit Banner
+    const deficitBanner = document.getElementById('deficitBanner');
+    const coverBtn = document.getElementById('coverDeficitBtn');
+    if (calc.todayDeficit > 0) {
+      deficitBanner.style.display = 'flex';
+      if (calc.emergencyJarBalance > 0) {
+        const canCover = Math.min(calc.todayDeficit, calc.emergencyJarBalance);
+        document.getElementById('deficitBannerText').textContent =
+          'تجاوزت الحد اليومي بـ ' + Engine.formatCurrency(calc.todayDeficit, curr) +
+          ' — يمكنك تغطية ' + Engine.formatCurrency(canCover, curr) + ' من الحصالة';
+        coverBtn.style.display = 'inline-block';
+      } else {
+        document.getElementById('deficitBannerText').textContent =
+          'تجاوزت الحد اليومي بـ ' + Engine.formatCurrency(calc.todayDeficit, curr) +
+          ' (تم توزيع العجز تلقائياً على الأيام المتبقية)';
+        coverBtn.style.display = 'none';
+      }
+    } else {
+      deficitBanner.style.display = 'none';
+    }
+
+    // Austerity Banner
+    const austerityBanner = document.getElementById('austerityBanner');
+    if (calc.status === 'austerity') {
+      austerityBanner.style.display = 'flex';
+      document.getElementById('austerityBannerText').textContent =
+        'وضع التقشف: الحد اليومي الأدنى للوصول لآخر الشهر بسلام هو ' +
+        Engine.formatCurrency(calc.minSafeDailyLimit, curr);
+    } else {
+      austerityBanner.style.display = 'none';
+    }
+
+    // Pace & Dual Progress
+    document.getElementById('paceSentence').textContent = calc.paceMessage;
+    document.getElementById('timePctLabel').textContent =
+      Math.round(calc.timeElapsedPct) + '% (' + calc.cycle.elapsedDays + '/' + calc.cycle.totalDays + ' يوم)';
+    document.getElementById('timeProgressBar').style.width = Math.min(100, calc.timeElapsedPct) + '%';
+
+    document.getElementById('budgetPctLabel').textContent = Math.round(calc.budgetSpentPct) + '%';
+    const bBar = document.getElementById('budgetProgressBar');
+    bBar.style.width = Math.min(100, calc.budgetSpentPct) + '%';
+    bBar.className = 'progress-fill fill-' + calc.status;
+
+    // 3 Stats
+    document.getElementById('statRemainingMonth').textContent =
+      Engine.formatCurrency(calc.remainingFlexEndOfToday, curr);
+    document.getElementById('statRemainingDays').textContent =
+      calc.cycle.remainingDays + ' ' + (calc.cycle.remainingDays === 1 ? 'يوم' : 'أيام');
+    document.getElementById('statEmergencyJar').textContent =
+      Engine.formatCurrency(calc.emergencyJarBalance, curr);
+
+    // Today's Expenses
+    renderTodayExpenses(calc);
+
+    // Envelopes Tab
+    renderEnvelopes(calc);
+
+    // History & Summary Tab
+    renderHistoryAndSummary(calc);
+  }
+
+  function buildExpenseItemHtml(ex, curr) {
+    const cat = getCategory(ex.categoryId);
+    const jarBadge = ex.fromJar ? '<span class="jar-tag">من الحصالة</span>' : '';
+    const noteHtml = ex.note ? '<div class="expense-note">' + escapeHtml(ex.note) + '</div>' : '';
+    return (
+      '<div class="expense-item">' +
+        '<div class="expense-right">' +
+          '<div class="cat-badge" style="background:' + cat.color + ';">' + (ICONS[cat.icon] || ICONS.food) + '</div>' +
+          '<div class="expense-info">' +
+            '<div class="expense-cat">' + escapeHtml(cat.name) + jarBadge + '</div>' +
+            noteHtml +
+          '</div>' +
+        '</div>' +
+        '<div class="expense-left">' +
+          '<span class="expense-amount">' + Engine.formatCurrency(ex.amount, curr) + '</span>' +
+          '<div class="row-actions">' +
+            '<button class="row-btn" data-edit-exp="' + ex.id + '" title="تعديل" aria-label="تعديل">✎</button>' +
+            '<button class="row-btn del" data-del-exp="' + ex.id + '" title="حذف" aria-label="حذف">✕</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderTodayExpenses(calc) {
+    const listEl = document.getElementById('todayExpensesList');
+    document.getElementById('todayCountLabel').textContent = calc.todayExpenses.length + ' عمليات';
+    if (!calc.todayExpenses.length) {
+      listEl.innerHTML = '<div class="empty-state">لم تسجل أي مصروف اليوم بعد. اضغط «+ تسجيل مصروف» للبدء.</div>';
+      return;
+    }
+    listEl.innerHTML = calc.todayExpenses.map(function (ex) {
+      return buildExpenseItemHtml(ex, calc.currency);
+    }).join('');
+  }
+
+  function renderEnvelopes(calc) {
+    const curr = calc.currency;
+    document.getElementById('jarMainBalance').textContent = Engine.formatCurrency(calc.emergencyJarBalance, curr);
+    document.getElementById('jarBreakdownText').textContent =
+      'فائض يومي: ' + Engine.formatCurrency(calc.autoDailySurplusJar, curr) +
+      ' • وفر فواتير: ' + Engine.formatCurrency(calc.billSavingsToJar, curr);
+
+    document.getElementById('billsSummaryLabel').textContent =
+      'معزول: ' + Engine.formatCurrency(calc.totalExpectedBills, curr);
+
+    const billsEl = document.getElementById('billsList');
+    if (!appState.bills.length) {
+      billsEl.innerHTML = '<div class="empty-state">لا توجد فواتير ثابتة مضافة بعد.</div>';
+    } else {
+      billsEl.innerHTML = appState.bills.map(function (b) {
+        const diffHtml = b.paid && b.actualAmount !== null && b.actualAmount !== b.expectedAmount
+          ? '<div style="font-size:0.72rem;color:' + (b.actualAmount < b.expectedAmount ? 'var(--primary)' : 'var(--coral)') + ';">' +
+            'فعلي: ' + Engine.formatCurrency(b.actualAmount, curr) +
+            (b.actualAmount < b.expectedAmount
+              ? ' (وفر ' + Engine.formatCurrency(b.expectedAmount - b.actualAmount, curr) + ')'
+              : ' (عجز ' + Engine.formatCurrency(b.actualAmount - b.expectedAmount, curr) + ')') +
+            '</div>'
+          : '';
+        return (
+          '<div class="bill-item ' + (b.paid ? 'paid' : '') + '">' +
+            '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+              '<button class="bill-check" data-toggle-bill="' + b.id + '" aria-label="تبديل حالة الدفع">' + (b.paid ? '✓' : '') + '</button>' +
+              '<div>' +
+                '<div style="font-weight:700;font-size:0.88rem;' + (b.paid ? 'text-decoration:line-through;' : '') + '">' + escapeHtml(b.name) + '</div>' +
+                '<div style="font-size:0.76rem;color:var(--text-muted);">المتوقع: ' + Engine.formatCurrency(b.expectedAmount, curr) + '</div>' +
+                diffHtml +
+              '</div>' +
+            '</div>' +
+            '<button class="row-btn del" data-del-bill="' + b.id + '" aria-label="حذف الفاتورة">✕</button>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    // Wishlist
+    const wishEl = document.getElementById('wishlistContainer');
+    if (!appState.wishlist.length) {
+      wishEl.innerHTML = '<div class="empty-state">أضف المشتريات المؤجلة لمتابعة إمكانية شرائها من فائض الحصالة.</div>';
+    } else {
+      wishEl.innerHTML = appState.wishlist.map(function (w) {
+        const canAfford = calc.emergencyJarBalance >= w.price;
+        const missing = w.price - calc.emergencyJarBalance;
+        return (
+          '<div class="wish-item">' +
+            '<div>' +
+              '<div style="font-weight:700;font-size:0.88rem;">' + escapeHtml(w.name) + ' — ' + Engine.formatCurrency(w.price, curr) + '</div>' +
+              '<span class="wish-badge ' + (canAfford ? 'ready' : 'wait') + '">' +
+                (canAfford ? 'يكفي رصيد الحصالة للشراء!' : 'ينقصك ' + Engine.formatCurrency(missing, curr) + ' في الحصالة') +
+              '</span>' +
+            '</div>' +
+            '<div class="row-actions">' +
+              (canAfford ? '<button class="btn-mini" style="background:var(--primary);" data-buy-wish="' + w.id + '">شراء</button>' : '') +
+              '<button class="row-btn del" data-del-wish="' + w.id + '" aria-label="حذف">✕</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+  }
+
+  function renderHistoryAndSummary(calc) {
+    const curr = calc.currency;
+    document.getElementById('summaryTotalSpentLabel').textContent =
+      'إجمالي: ' + Engine.formatCurrency(calc.totalAllExpensesCycle, curr);
+
+    document.getElementById('sumTopCategory').textContent = calc.topCategory
+      ? calc.topCategory.name + ' (' + Engine.formatCurrency(calc.topCategory.amount, curr) + ')'
+      : 'لا يوجد بعد';
+
+    document.getElementById('sumTopWeekday').textContent = calc.topWeekday
+      ? 'يوم ' + calc.topWeekday.name + ' (' + Engine.formatCurrency(calc.topWeekday.amount, curr) + ')'
+      : 'لا يوجد بعد';
+
+    const varEl = document.getElementById('sumNetVariance');
+    if (calc.netVarianceVsPace > 0) {
+      varEl.textContent = 'وفر ' + Engine.formatCurrency(calc.netVarianceVsPace, curr);
+      varEl.style.color = 'var(--primary)';
+    } else if (calc.netVarianceVsPace < 0) {
+      varEl.textContent = 'عجز ' + Engine.formatCurrency(Math.abs(calc.netVarianceVsPace), curr);
+      varEl.style.color = 'var(--coral)';
+    } else {
+      varEl.textContent = 'متوازن (0 ' + curr + ')';
+      varEl.style.color = 'var(--text)';
+    }
+
+    // SVG Donut Chart
+    renderDonutChart(calc);
+
+    // Full Daily History grouped by date
+    document.getElementById('historyCountLabel').textContent = calc.cycleExpenses.length + ' عمليات';
+    const histEl = document.getElementById('fullHistoryContainer');
+    if (!calc.cycleExpenses.length) {
+      histEl.innerHTML = '<div class="empty-state">لا توجد مصاريف مسجلة في هذه الدورة المالية بعد.</div>';
+      return;
+    }
+
+    const grouped = {};
+    calc.cycleExpenses.forEach(function (ex) {
+      if (!grouped[ex.date]) grouped[ex.date] = [];
+      grouped[ex.date].push(ex);
+    });
+    const dates = Object.keys(grouped).sort().reverse();
+
+    histEl.innerHTML = dates.map(function (dStr) {
+      const items = grouped[dStr].sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+      const dayTotal = items.reduce(function (acc, it) { return acc + Number(it.amount || 0); }, 0);
+      return (
+        '<div class="day-group">' +
+          '<div class="day-group-header">' +
+            '<span>' + formatDateArabic(dStr) + (dStr === currentTodayStr ? ' (اليوم)' : '') + '</span>' +
+            '<span>' + Engine.formatCurrency(dayTotal, curr) + '</span>' +
+          '</div>' +
+          '<div class="expense-list">' +
+            items.map(function (ex) { return buildExpenseItemHtml(ex, curr); }).join('') +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  function renderDonutChart(calc) {
+    const svg = document.getElementById('donutChartSvg');
+    const legend = document.getElementById('chartLegend');
+    const total = calc.totalAllExpensesCycle;
+    const radius = 52;
+    const circumference = 2 * Math.PI * radius;
+
+    if (total <= 0) {
+      svg.innerHTML =
+        '<circle cx="72" cy="72" r="' + radius + '" fill="none" stroke="var(--border)" stroke-width="18"></circle>' +
+        '<text x="72" y="76" text-anchor="middle" fill="var(--text-muted)" font-size="13" font-weight="700">0 ' + escapeHtml(calc.currency) + '</text>';
+      legend.innerHTML = '<div style="font-size:0.82rem;color:var(--text-muted);">سجّل مصروفاً لعرض التوزيع البياني.</div>';
+      return;
+    }
+
+    let offset = 0;
+    let circles = '';
+    const legendRows = [];
+
+    appState.categories.forEach(function (cat) {
+      const val = calc.categoryTotals[cat.id] || 0;
+      const pct = (val / total) * 100;
+      if (val > 0) {
+        const dash = (val / total) * circumference;
+        circles += '<circle cx="72" cy="72" r="' + radius + '" fill="none" stroke="' + cat.color +
+          '" stroke-width="18" stroke-dasharray="' + dash.toFixed(2) + ' ' + circumference.toFixed(2) +
+          '" stroke-dashoffset="' + (-offset).toFixed(2) + '" transform="rotate(-90 72 72)"></circle>';
+        offset += dash;
+      }
+      legendRows.push(
+        '<div class="legend-item">' +
+          '<div class="legend-right">' +
+            '<span class="legend-dot" style="background:' + cat.color + ';"></span>' +
+            '<span>' + escapeHtml(cat.name) + '</span>' +
+          '</div>' +
+          '<strong>' + Math.round(pct) + '% (' + Engine.formatNumber(val) + ')</strong>' +
+        '</div>'
+      );
+    });
+
+    svg.innerHTML = circles +
+      '<text x="72" y="68" text-anchor="middle" fill="var(--text-muted)" font-size="11" font-weight="700">الإجمالي</text>' +
+      '<text x="72" y="86" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="900">' + Engine.formatNumber(total) + '</text>';
+    legend.innerHTML = legendRows.join('');
+  }
+
+  // Quick Add Bottom Sheet Logic
+  function renderQuickAddCategories() {
+    const container = document.getElementById('quickAddCategories');
+    container.innerHTML = appState.categories.map(function (c) {
+      return (
+        '<button type="button" class="cat-chip ' + (c.id === qaCategoryId ? 'selected' : '') + '" data-qa-cat="' + c.id + '">' +
+          '<span class="cat-chip-dot" style="background:' + c.color + ';">' + (ICONS[c.icon] || ICONS.food) + '</span>' +
+          '<span>' + escapeHtml(c.name) + '</span>' +
+        '</button>'
+      );
+    }).join('');
+  }
+
+  function updateNumpadDisplay() {
+    const display = document.getElementById('numpadDisplay');
+    const parts = qaAmountStr.split('.');
+    const intFormatted = Number(parts[0] || 0).toLocaleString('en-US');
+    const shown = parts.length > 1 ? intFormatted + '.' + parts[1] : intFormatted;
+    display.textContent = shown + ' ' + appState.settings.currency;
+  }
+
+  function openQuickAdd(editExpenseId) {
+    qaEditId = editExpenseId || null;
+    if (qaEditId) {
+      const ex = appState.expenses.find(function (e) { return e.id === qaEditId; });
+      if (!ex) return;
+      document.getElementById('quickAddTitle').textContent = 'تعديل مصروف';
+      qaAmountStr = String(ex.amount);
+      qaCategoryId = ex.categoryId;
+      qaFromJar = Boolean(ex.fromJar);
+      document.getElementById('expenseNoteInput').value = ex.note || '';
+      document.getElementById('expenseDateInput').value = ex.date || currentTodayStr;
+    } else {
+      document.getElementById('quickAddTitle').textContent = 'تسجيل مصروف سريع';
+      qaAmountStr = '0';
+      qaCategoryId = appState.categories[0].id;
+      qaFromJar = false;
+      document.getElementById('expenseNoteInput').value = '';
+      document.getElementById('expenseDateInput').value = currentTodayStr;
+    }
+    document.getElementById('fromJarSwitch').classList.toggle('on', qaFromJar);
+    document.getElementById('fromJarToggleRow').setAttribute('aria-checked', String(qaFromJar));
+    renderQuickAddCategories();
+    updateNumpadDisplay();
+    document.getElementById('quickAddBackdrop').classList.add('open');
+  }
+
+  function closeQuickAdd() {
+    document.getElementById('quickAddBackdrop').classList.remove('open');
+    qaEditId = null;
+  }
+
+  function handleNumpadKey(key) {
+    if (key === 'back') {
+      qaAmountStr = qaAmountStr.length > 1 ? qaAmountStr.slice(0, -1) : '0';
+    } else if (key === '.') {
+      if (qaAmountStr.indexOf('.') === -1) qaAmountStr += '.';
+    } else {
+      if (qaAmountStr === '0') {
+        qaAmountStr = key;
+      } else if (qaAmountStr.length < 9) {
+        const parts = qaAmountStr.split('.');
+        if (parts.length === 1 || parts[1].length < 2) {
+          qaAmountStr += key;
+        }
+      }
+    }
+    updateNumpadDisplay();
+  }
+
+  function saveExpenseFromSheet() {
+    const amount = Engine.sanitizeAmount(parseFloat(qaAmountStr));
+    if (amount <= 0) {
+      showToast('أدخل مبلغاً أكبر من صفر');
+      return;
+    }
+    const note = document.getElementById('expenseNoteInput').value.trim();
+    const dateVal = document.getElementById('expenseDateInput').value || currentTodayStr;
+
+    if (qaEditId) {
+      const idx = appState.expenses.findIndex(function (e) { return e.id === qaEditId; });
+      if (idx !== -1) {
+        appState.expenses[idx] = Object.assign({}, appState.expenses[idx], {
+          amount: amount,
+          categoryId: qaCategoryId,
+          note: note,
+          date: dateVal,
+          fromJar: qaFromJar
+        });
+      }
+      showToast('تم تعديل المصروف وإعادة الحساب');
+    } else {
+      appState.expenses.push({
+        id: uid(),
+        amount: amount,
+        categoryId: qaCategoryId,
+        note: note,
+        date: dateVal,
+        fromJar: qaFromJar,
+        createdAt: Date.now()
+      });
+      showToast('تم تسجيل المصروف بنجاح');
+    }
+
+    saveState();
+    closeQuickAdd();
+    renderAll();
+  }
+
+  // Action Modal Helper
+  function openActionModal(opts) {
+    document.getElementById('actionModalTitle').textContent = opts.title;
+    document.getElementById('actionModalDesc').textContent = opts.desc || '';
+    const inputWrap = document.getElementById('actionModalInputWrap');
+    const inputEl = document.getElementById('actionModalInput');
+    if (opts.withInput) {
+      inputWrap.style.display = 'block';
+      document.getElementById('actionModalInputLabel').textContent = opts.inputLabel || 'المبلغ';
+      inputEl.value = opts.defaultValue !== undefined ? String(opts.defaultValue) : '';
+    } else {
+      inputWrap.style.display = 'none';
+    }
+    document.getElementById('actionModalConfirmBtn').textContent = opts.confirmText || 'تأكيد';
+    pendingModalAction = opts.onConfirm;
+    document.getElementById('actionModalBackdrop').classList.add('open');
+    if (opts.withInput) setTimeout(function () { inputEl.focus(); }, 60);
+  }
+
+  function closeActionModal() {
+    document.getElementById('actionModalBackdrop').classList.remove('open');
+    pendingModalAction = null;
+  }
+
+  // Settings Modal
+  function openSettings() {
+    document.getElementById('setBudgetInput').value = appState.settings.monthlyBudget;
+    document.getElementById('setStartDayInput').value = appState.settings.startDay;
+    document.getElementById('setCurrencyInput').value = appState.settings.currency;
+    updateModeCards(appState.settings.surplusMode);
+
+    const catList = document.getElementById('settingsCategoriesList');
+    catList.innerHTML = appState.categories.map(function (c) {
+      return '<input type="text" class="input" data-cat-rename="' + c.id + '" value="' + escapeHtml(c.name) + '" maxlength="20">';
+    }).join('');
+
+    document.getElementById('settingsBackdrop').classList.add('open');
+  }
+
+  function updateModeCards(mode) {
+    document.getElementById('modeStrictCard').classList.toggle('selected', mode === 'strict');
+    document.getElementById('modeFlexibleCard').classList.toggle('selected', mode === 'flexible');
+    document.querySelector('input[name="surplusMode"][value="' + mode + '"]').checked = true;
+  }
+
+  // Onboarding
+  function renderObBills() {
+    const el = document.getElementById('obBillsPreview');
+    if (!obTempBills.length) {
+      el.innerHTML = '<div style="font-size:0.78rem;color:var(--text-muted);text-align:center;padding:8px;">لم تضف فواتير ثابتة بعد (يمكنك إضافتها لاحقاً)</div>';
+      return;
+    }
+    el.innerHTML = obTempBills.map(function (b, idx) {
+      return (
+        '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:var(--surface-2);border-radius:10px;margin-bottom:6px;font-size:0.84rem;">' +
+          '<span>' + escapeHtml(b.name) + ' — <strong>' + Engine.formatNumber(b.expectedAmount) + '</strong></span>' +
+          '<button type="button" class="row-btn del" data-ob-del="' + idx + '">✕</button>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  function loadDemoData() {
+    const today = Engine.parseDateStr(currentTodayStr);
+    const dMinus1 = Engine.toDateStr(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1));
+    const dMinus2 = Engine.toDateStr(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 2));
+    appState.settings.monthlyBudget = 5000;
+    appState.settings.startDay = 1;
+    appState.settings.currency = 'ج.م';
+    appState.settings.surplusMode = 'strict';
+    appState.bills = [
+      { id: uid(), name: 'إيجار الشقة', expectedAmount: 1500, paid: true, actualAmount: 1500 },
+      { id: uid(), name: 'إنترنت منزلي', expectedAmount: 250, paid: true, actualAmount: 210 },
+      { id: uid(), name: 'كهرباء وغاز', expectedAmount: 450, paid: false, actualAmount: null }
+    ];
+    appState.expenses = [
+      { id: uid(), amount: 55, categoryId: 'food', note: 'خضار وفاكهة', date: currentTodayStr, fromJar: false, createdAt: Date.now() - 1000 },
+      { id: uid(), amount: 20, categoryId: 'transport', note: 'مواصلات', date: currentTodayStr, fromJar: false, createdAt: Date.now() - 2000 },
+      { id: uid(), amount: 65, categoryId: 'food', note: 'سوبر ماركت', date: dMinus1, fromJar: false, createdAt: Date.now() - 86400000 },
+      { id: uid(), amount: 40, categoryId: 'family', note: 'مستلزمات أولاد', date: dMinus2, fromJar: false, createdAt: Date.now() - 172800000 }
+    ];
+    appState.wishlist = [
+      { id: uid(), name: 'سماعة بلوتوث', price: 350 },
+      { id: uid(), name: 'خلاط مطبخ جديد', price: 950 }
+    ];
+    appState.onboarded = true;
+    saveState();
+    document.getElementById('onboardingOverlay').classList.remove('open');
+    renderAll();
+    showToast('تم تحميل بيانات نموذجية للتجربة');
+  }
+
+  // Event Wiring
+  function bindEvents() {
+    // Tabs
+    document.querySelectorAll('.nav-item').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        currentTab = btn.getAttribute('data-tab');
+        document.querySelectorAll('.nav-item').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        document.querySelectorAll('.screen').forEach(function (s) {
+          s.classList.toggle('active', s.id === 'screen-' + currentTab);
+        });
+      });
+    });
+
+    // Theme toggle
+    document.getElementById('themeToggleBtn').addEventListener('click', function () {
+      appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+    });
+
+    // Copy summary
+    document.getElementById('copySummaryBtn').addEventListener('click', function () {
+      const text = document.getElementById('widgetText').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          showToast('تم نسخ ملخص اليوم');
+        }).catch(function () {
+          fallbackCopy(text);
+        });
+      } else {
+        fallbackCopy(text);
+      }
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('تم نسخ ملخص اليوم'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    // FAB & Quick Add
+    document.getElementById('openQuickAddBtn').addEventListener('click', function () { openQuickAdd(null); });
+    document.getElementById('closeQuickAddBtn').addEventListener('click', closeQuickAdd);
+    document.getElementById('quickAddBackdrop').addEventListener('click', function (e) {
+      if (e.target === this) closeQuickAdd();
+    });
+
+    document.getElementById('quickAddCategories').addEventListener('click', function (e) {
+      const chip = e.target.closest('[data-qa-cat]');
+      if (!chip) return;
+      qaCategoryId = chip.getAttribute('data-qa-cat');
+      renderQuickAddCategories();
+    });
+
+    document.getElementById('fromJarToggleRow').addEventListener('click', function () {
+      qaFromJar = !qaFromJar;
+      document.getElementById('fromJarSwitch').classList.toggle('on', qaFromJar);
+      this.setAttribute('aria-checked', String(qaFromJar));
+    });
+
+    document.getElementById('numpadGrid').addEventListener('click', function (e) {
+      const keyBtn = e.target.closest('[data-key]');
+      if (!keyBtn) return;
+      handleNumpadKey(keyBtn.getAttribute('data-key'));
+    });
+
+    document.getElementById('saveExpenseBtn').addEventListener('click', saveExpenseFromSheet);
+
+    // Keyboard support when Quick Add is open
+    document.addEventListener('keydown', function (e) {
+      if (!document.getElementById('quickAddBackdrop').classList.contains('open')) return;
+      if (document.activeElement && (document.activeElement.tagName === 'INPUT')) return;
+      if (e.key >= '0' && e.key <= '9') handleNumpadKey(e.key);
+      else if (e.key === '.') handleNumpadKey('.');
+      else if (e.key === 'Backspace') handleNumpadKey('back');
+      else if (e.key === 'Enter') saveExpenseFromSheet();
+      else if (e.key === 'Escape') closeQuickAdd();
+    });
+
+    // Cover Deficit from Jar
+    document.getElementById('coverDeficitBtn').addEventListener('click', function () {
+      const calc = Engine.calculateState(appState, currentTodayStr);
+      const coverAmt = Math.min(calc.todayDeficit, calc.emergencyJarBalance);
+      if (coverAmt <= 0) return;
+      appState.jarTransactions.push({
+        id: uid(),
+        type: 'cover_deficit',
+        amount: coverAmt,
+        date: currentTodayStr,
+        note: 'تغطية عجز اليوم'
+      });
+      saveState();
+      renderAll();
+      showToast('تمت تغطية ' + Engine.formatCurrency(coverAmt, calc.currency) + ' من الحصالة');
+    });
+
+    // Delegate Edit/Delete Expense on both Home & History
+    document.addEventListener('click', function (e) {
+      const editBtn = e.target.closest('[data-edit-exp]');
+      if (editBtn) {
+        openQuickAdd(editBtn.getAttribute('data-edit-exp'));
+        return;
+      }
+      const delBtn = e.target.closest('[data-del-exp]');
+      if (delBtn) {
+        const id = delBtn.getAttribute('data-del-exp');
+        appState.expenses = appState.expenses.filter(function (ex) { return ex.id !== id; });
+        saveState();
+        renderAll();
+        showToast('تم حذف المصروف وإعادة الحساب');
+        return;
+      }
+    });
+
+    // Bills Actions
+    document.getElementById('addBillBtn').addEventListener('click', function () {
+      const name = document.getElementById('newBillName').value.trim();
+      const amt = Engine.sanitizeAmount(document.getElementById('newBillAmount').value);
+      if (!name || amt <= 0) {
+        showToast('أدخل اسم الفاتورة ومبلغاً صحيحاً');
+        return;
+      }
+      appState.bills.push({ id: uid(), name: name, expectedAmount: amt, paid: false, actualAmount: null });
+      document.getElementById('newBillName').value = '';
+      document.getElementById('newBillAmount').value = '';
+      saveState();
+      renderAll();
+      showToast('تم عزل الفاتورة في الظرف');
+    });
+
+    document.getElementById('billsList').addEventListener('click', function (e) {
+      const delBtn = e.target.closest('[data-del-bill]');
+      if (delBtn) {
+        const id = delBtn.getAttribute('data-del-bill');
+        appState.bills = appState.bills.filter(function (b) { return b.id !== id; });
+        saveState();
+        renderAll();
+        return;
+      }
+      const toggleBtn = e.target.closest('[data-toggle-bill]');
+      if (toggleBtn) {
+        const id = toggleBtn.getAttribute('data-toggle-bill');
+        const bill = appState.bills.find(function (b) { return b.id === id; });
+        if (!bill) return;
+        if (bill.paid) {
+          bill.paid = false;
+          bill.actualAmount = null;
+          saveState();
+          renderAll();
+        } else {
+          openActionModal({
+            title: 'تأكيد دفع: ' + bill.name,
+            desc: 'أدخل المبلغ الفعلي المدفوع. إذا اختلف عن المتوقع (' + Engine.formatCurrency(bill.expectedAmount, appState.settings.currency) + ') سيُرحّل الفرق تلقائياً.',
+            withInput: true,
+            inputLabel: 'المبلغ الفعلي المدفوع',
+            defaultValue: bill.expectedAmount,
+            confirmText: 'تم الدفع',
+            onConfirm: function (val) {
+              const actual = Engine.sanitizeAmount(val);
+              bill.paid = true;
+              bill.actualAmount = actual;
+              saveState();
+              renderAll();
+              showToast('تم تسجيل دفع الفاتورة');
+            }
+          });
+        }
+      }
+    });
+
+    // Jar Buttons
+    document.getElementById('jarToBudgetBtn').addEventListener('click', function () {
+      const calc = Engine.calculateState(appState, currentTodayStr);
+      if (calc.emergencyJarBalance <= 0) {
+        showToast('رصيد الحصالة صفر حالياً');
+        return;
+      }
+      openActionModal({
+        title: 'تحويل من الحصالة للميزانية',
+        desc: 'المتاح في الحصالة: ' + Engine.formatCurrency(calc.emergencyJarBalance, calc.currency),
+        withInput: true,
+        inputLabel: 'المبلغ المراد تحويله',
+        defaultValue: Math.min(100, calc.emergencyJarBalance),
+        confirmText: 'تحويل',
+        onConfirm: function (val) {
+          const amt = Math.min(Engine.sanitizeAmount(val), calc.emergencyJarBalance);
+          if (amt <= 0) return;
+          appState.jarTransactions.push({ id: uid(), type: 'to_budget', amount: amt, date: currentTodayStr });
+          saveState();
+          renderAll();
+          showToast('تم تحويل المبلغ للميزانية المرنة');
+        }
+      });
+    });
+
+    document.getElementById('jarWithdrawBtn').addEventListener('click', function () {
+      const calc = Engine.calculateState(appState, currentTodayStr);
+      if (calc.emergencyJarBalance <= 0) {
+        showToast('رصيد الحصالة صفر حالياً');
+        return;
+      }
+      openActionModal({
+        title: 'سحب طارئ من الحصالة',
+        desc: 'المتاح في الحصالة: ' + Engine.formatCurrency(calc.emergencyJarBalance, calc.currency),
+        withInput: true,
+        inputLabel: 'مبلغ السحب',
+        defaultValue: '',
+        confirmText: 'سحب',
+        onConfirm: function (val) {
+          const amt = Math.min(Engine.sanitizeAmount(val), calc.emergencyJarBalance);
+          if (amt <= 0) return;
+          appState.jarTransactions.push({ id: uid(), type: 'withdraw', amount: amt, date: currentTodayStr });
+          saveState();
+          renderAll();
+          showToast('تم تسجيل السحب من الحصالة');
+        }
+      });
+    });
+
+    document.getElementById('jarDepositBtn').addEventListener('click', function () {
+      openActionModal({
+        title: 'إيداع إضافي في الحصالة',
+        desc: 'أضف مبلغاً خارجياً إلى حصالة الطوارئ.',
+        withInput: true,
+        inputLabel: 'مبلغ الإيداع',
+        defaultValue: '',
+        confirmText: 'إيداع',
+        onConfirm: function (val) {
+          const amt = Engine.sanitizeAmount(val);
+          if (amt <= 0) return;
+          appState.jarTransactions.push({ id: uid(), type: 'deposit', amount: amt, date: currentTodayStr });
+          saveState();
+          renderAll();
+          showToast('تمت الإضافة إلى حصالة الطوارئ');
+        }
+      });
+    });
+
+    // Wishlist Actions
+    document.getElementById('addWishBtn').addEventListener('click', function () {
+      const name = document.getElementById('newWishName').value.trim();
+      const price = Engine.sanitizeAmount(document.getElementById('newWishPrice').value);
+      if (!name || price <= 0) {
+        showToast('أدخل اسم الغرض والسعر التقريبي');
+        return;
+      }
+      appState.wishlist.push({ id: uid(), name: name, price: price });
+      document.getElementById('newWishName').value = '';
+      document.getElementById('newWishPrice').value = '';
+      saveState();
+      renderAll();
+      showToast('تمت الإضافة لقائمة المؤجلات');
+    });
+
+    document.getElementById('wishlistContainer').addEventListener('click', function (e) {
+      const delBtn = e.target.closest('[data-del-wish]');
+      if (delBtn) {
+        const id = delBtn.getAttribute('data-del-wish');
+        appState.wishlist = appState.wishlist.filter(function (w) { return w.id !== id; });
+        saveState();
+        renderAll();
+        return;
+      }
+      const buyBtn = e.target.closest('[data-buy-wish]');
+      if (buyBtn) {
+        const id = buyBtn.getAttribute('data-buy-wish');
+        const item = appState.wishlist.find(function (w) { return w.id === id; });
+        if (!item) return;
+        appState.expenses.push({
+          id: uid(),
+          amount: item.price,
+          categoryId: 'family',
+          note: 'شراء من المؤجلات: ' + item.name,
+          date: currentTodayStr,
+          fromJar: true,
+          createdAt: Date.now()
+        });
+        appState.wishlist = appState.wishlist.filter(function (w) { return w.id !== id; });
+        saveState();
+        renderAll();
+        showToast('تم الشراء من فائض الحصالة بنجاح!');
+      }
+    });
+
+    // Action Modal Controls
+    document.getElementById('closeActionModalBtn').addEventListener('click', closeActionModal);
+    document.getElementById('actionModalCancelBtn').addEventListener('click', closeActionModal);
+    document.getElementById('actionModalConfirmBtn').addEventListener('click', function () {
+      const val = document.getElementById('actionModalInput').value;
+      const fn = pendingModalAction;
+      closeActionModal();
+      if (typeof fn === 'function') fn(val);
+    });
+
+    // Settings Controls
+    document.getElementById('openSettingsBtn').addEventListener('click', openSettings);
+    document.getElementById('closeSettingsBtn').addEventListener('click', function () {
+      document.getElementById('settingsBackdrop').classList.remove('open');
+    });
+    document.getElementById('modeStrictCard').addEventListener('click', function () { updateModeCards('strict'); });
+    document.getElementById('modeFlexibleCard').addEventListener('click', function () { updateModeCards('flexible'); });
+
+    document.getElementById('saveSettingsBtn').addEventListener('click', function () {
+      const budget = Engine.sanitizeAmount(document.getElementById('setBudgetInput').value);
+      const startDay = Math.max(1, Math.min(31, parseInt(document.getElementById('setStartDayInput').value, 10) || 1));
+      const currency = document.getElementById('setCurrencyInput').value.trim() || 'ج.م';
+      const modeRadio = document.querySelector('input[name="surplusMode"]:checked');
+      if (budget <= 0) {
+        showToast('أدخل ميزانية شهرية صحيحة');
+        return;
+      }
+      appState.settings.monthlyBudget = budget;
+      appState.settings.startDay = startDay;
+      appState.settings.currency = currency;
+      appState.settings.surplusMode = modeRadio ? modeRadio.value : 'strict';
+
+      document.querySelectorAll('[data-cat-rename]').forEach(function (inp) {
+        const cid = inp.getAttribute('data-cat-rename');
+        const val = inp.value.trim();
+        const cat = appState.categories.find(function (c) { return c.id === cid; });
+        if (cat && val) cat.name = val;
+      });
+
+      saveState();
+      document.getElementById('settingsBackdrop').classList.remove('open');
+      renderAll();
+      showToast('تم حفظ الإعدادات وإعادة الحساب');
+    });
+
+    // Export / Import JSON
+    document.getElementById('exportJsonBtn').addEventListener('click', function () {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'al-mizan-backup-' + currentTodayStr + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('تم تصدير النسخة الاحتياطية');
+    });
+
+    document.getElementById('importJsonBtn').addEventListener('click', function () {
+      document.getElementById('importJsonFile').click();
+    });
+
+    document.getElementById('importJsonFile').addEventListener('change', function (e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || typeof parsed !== 'object' || !parsed.settings) {
+            showToast('ملف النسخة الاحتياطية غير صالح');
+            return;
+          }
+          appState = Object.assign(createDefaultState(), parsed, { onboarded: true });
+          saveState();
+          applyTheme();
+          document.getElementById('settingsBackdrop').classList.remove('open');
+          renderAll();
+          showToast('تم استيراد البيانات بنجاح');
+        } catch (err) {
+          showToast('تعذر قراءة ملف JSON');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // Archive Month
+    document.getElementById('archiveMonthBtn').addEventListener('click', function () {
+      const calc = Engine.calculateState(appState, currentTodayStr);
+      document.getElementById('settingsBackdrop').classList.remove('open');
+      openActionModal({
+        title: 'أرشفة الشهر وبدء شهر جديد',
+        desc: 'سيتم حفظ ملخص الشهر الحالي في الأرشيف، وترحيل رصيد حصالة الطوارئ (' +
+          Engine.formatCurrency(calc.emergencyJarBalance, calc.currency) +
+          ') للشهر الجديد، وتصفير مصاريف الشهر وحالة دفع الفواتير.',
+        withInput: false,
+        confirmText: 'نعم، ابدأ شهراً جديداً',
+        onConfirm: function () {
+          appState.archives.push({
+            archivedAt: currentTodayStr,
+            cycleStart: calc.cycle.startStr,
+            cycleEnd: calc.cycle.endStr,
+            totalBudget: calc.totalBudget,
+            totalSpent: calc.totalAllExpensesCycle,
+            jarSaved: calc.emergencyJarBalance
+          });
+          appState.settings.openingJarBalance = calc.emergencyJarBalance;
+          appState.expenses = [];
+          appState.jarTransactions = [];
+          appState.bills = appState.bills.map(function (b) {
+            return Object.assign({}, b, { paid: false, actualAmount: null });
+          });
+          saveState();
+          renderAll();
+          showToast('تم بدء شهر مالي جديد بنجاح');
+        }
+      });
+    });
+
+    // Onboarding Events
+    document.getElementById('obNextBtn').addEventListener('click', function () {
+      const budget = Engine.sanitizeAmount(document.getElementById('obBudgetInput').value);
+      if (budget <= 0) {
+        showToast('أدخل ميزانية شهرية أكبر من صفر');
+        return;
+      }
+      document.getElementById('obStep1').style.display = 'none';
+      document.getElementById('obStep2').style.display = 'block';
+      document.getElementById('obDot2').classList.add('active');
+      renderObBills();
+    });
+
+    document.getElementById('obDemoBtn').addEventListener('click', loadDemoData);
+
+    document.getElementById('obPresetBills').addEventListener('click', function (e) {
+      const chip = e.target.closest('.preset-chip');
+      if (!chip) return;
+      obTempBills.push({
+        id: uid(),
+        name: chip.getAttribute('data-name'),
+        expectedAmount: Number(chip.getAttribute('data-amt')),
+        paid: false,
+        actualAmount: null
+      });
+      renderObBills();
+    });
+
+    document.getElementById('obAddBillBtn').addEventListener('click', function () {
+      const name = document.getElementById('obBillName').value.trim();
+      const amt = Engine.sanitizeAmount(document.getElementById('obBillAmt').value);
+      if (!name || amt <= 0) {
+        showToast('أدخل اسم الفاتورة ومبلغها');
+        return;
+      }
+      obTempBills.push({ id: uid(), name: name, expectedAmount: amt, paid: false, actualAmount: null });
+      document.getElementById('obBillName').value = '';
+      document.getElementById('obBillAmt').value = '';
+      renderObBills();
+    });
+
+    document.getElementById('obBillsPreview').addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-ob-del]');
+      if (!btn) return;
+      obTempBills.splice(Number(btn.getAttribute('data-ob-del')), 1);
+      renderObBills();
+    });
+
+    function finishOnboarding(includeBills) {
+      appState.settings.monthlyBudget = Engine.sanitizeAmount(document.getElementById('obBudgetInput').value) || 5000;
+      appState.settings.startDay = Math.max(1, Math.min(31, parseInt(document.getElementById('obStartDayInput').value, 10) || 1));
+      appState.settings.currency = document.getElementById('obCurrencyInput').value.trim() || 'ج.م';
+      if (includeBills) appState.bills = obTempBills.slice();
+      appState.onboarded = true;
+      saveState();
+      document.getElementById('onboardingOverlay').classList.remove('open');
+      renderAll();
+    }
+
+    document.getElementById('obSkipBtn').addEventListener('click', function () { finishOnboarding(false); });
+    document.getElementById('obFinishBtn').addEventListener('click', function () { finishOnboarding(true); });
+  }
+
+  // Automatic Midnight Rollover Check
+  setInterval(function () {
+    const nowStr = Engine.toDateStr(new Date());
+    if (nowStr !== currentTodayStr) {
+      currentTodayStr = nowStr;
+      renderAll();
+      showToast('يوم جديد! تم تحديث المتاح اليومي تلقائياً');
+    }
+  }, 60000);
+
+  // Init
+  applyTheme();
+  bindEvents();
+  renderAll();
+  if (!appState.onboarded) {
+    document.getElementById('onboardingOverlay').classList.add('open');
+  }
+})();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

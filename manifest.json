@@ -1,0 +1,21 @@
+{
+  "name": "الميزان — عداد مصروف البيت اليومي",
+  "short_name": "الميزان",
+  "description": "عداد تنازلي ذكي للمتاح اليومي وإدارة مصروف البيت بدون إنترنت",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#f8fafc",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
