@@ -658,6 +658,69 @@
       color: var(--amber);
     }
 
+    /* Periodic Installments */
+    .inst-item {
+      padding: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 8px;
+    }
+
+    .inst-item.completed {
+      opacity: 0.72;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .inst-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .inst-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 3px;
+    }
+
+    .inst-pill {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .inst-pill.ready {
+      background: var(--primary-light);
+      border-color: transparent;
+      color: var(--primary);
+    }
+
+    .inst-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .inst-preview {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 7px 10px;
+      border-radius: 10px;
+      display: none;
+    }
+
     /* Inline Form */
     .inline-form {
       display: flex;
@@ -1344,6 +1407,33 @@
         </div>
       </div>
 
+      <!-- Periodic Installments & Multi-Month Commitments -->
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">الأقساط والالتزامات الدورية</h3>
+          <span style="font-size:0.8rem;font-weight:700;color:var(--primary);" id="installmentsMonthlyTotal">يُعزل شهرياً: 0 ج.م</span>
+        </div>
+        <p style="font-size:0.76rem;color:var(--text-muted);margin-bottom:10px;">
+          قسّم أي قسط أو فاتورة (كل شهرين أو 3 أو 6 شهور) ليُعزل نصيبها الشهري تلقائياً من ميزانيتك وتجدها جاهزة عند موعد السداد.
+        </p>
+        <div id="installmentsList"></div>
+        <div class="inst-form-grid">
+          <input type="text" class="input" id="newInstName" placeholder="اسم القسط (مدرسة، مياه...)" style="grid-column:span 2;">
+          <input type="number" class="input" id="newInstAmount" placeholder="مبلغ القسط" min="1">
+          <select class="input" id="newInstEvery" aria-label="دورية السداد">
+            <option value="1">شهرياً (كل شهر)</option>
+            <option value="2">كل شهرين</option>
+            <option value="3" selected>كل 3 شهور</option>
+            <option value="4">كل 4 شهور</option>
+            <option value="6">كل 6 شهور</option>
+            <option value="12">سنوياً (كل 12 شهر)</option>
+          </select>
+          <input type="number" class="input" id="newInstCount" placeholder="عدد الأقساط (اختياري)" min="1">
+          <button class="btn-primary" id="addInstBtn">إضافة قسط</button>
+        </div>
+        <div class="inst-preview" id="instMonthlyPreview"></div>
+      </section>
+
       <!-- Fixed Bills Envelope -->
       <section class="card">
         <div class="card-header">
@@ -1676,6 +1766,7 @@
       },
       categories: Engine.DEFAULT_CATEGORIES.map(function (c) { return Object.assign({}, c); }),
       bills: [],
+      installments: [],
       expenses: [],
       jarTransactions: [],
       wishlist: [],
@@ -1697,6 +1788,7 @@
           ? parsed.categories
           : base.categories,
         bills: Array.isArray(parsed.bills) ? parsed.bills : [],
+        installments: Array.isArray(parsed.installments) ? parsed.installments : [],
         expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
         jarTransactions: Array.isArray(parsed.jarTransactions) ? parsed.jarTransactions : [],
         wishlist: Array.isArray(parsed.wishlist) ? parsed.wishlist : [],
@@ -1900,6 +1992,53 @@
     document.getElementById('jarBreakdownText').textContent =
       'فائض يومي: ' + Engine.formatCurrency(calc.autoDailySurplusJar, curr) +
       ' • وفر فواتير: ' + Engine.formatCurrency(calc.billSavingsToJar, curr);
+
+    // Periodic Installments
+    document.getElementById('installmentsMonthlyTotal').textContent =
+      'يُعزل شهرياً: ' + Engine.formatCurrency(calc.totalMonthlyInstallments, curr);
+
+    const instEl = document.getElementById('installmentsList');
+    if (!calc.installmentViews.length) {
+      instEl.innerHTML = '<div class="empty-state">لا توجد أقساط أو التزامات دورية مضافة بعد.</div>';
+    } else {
+      instEl.innerHTML = calc.installmentViews.map(function (iv) {
+        const countBadge = iv.isCompleted
+          ? '<span class="inst-pill ready">مكتمل بالكامل ✓</span>'
+          : (iv.remainingPayments !== null
+            ? '<span class="inst-pill">متبقي ' + iv.remainingPayments + ' من ' + iv.totalCount + '</span>'
+            : '<span class="inst-pill">دوري مستمر</span>');
+        const readyBadge = iv.isReadyToPay
+          ? '<span class="inst-pill ready">المبلغ جاهز للسداد!</span>'
+          : '';
+        return (
+          '<div class="inst-item ' + (iv.isCompleted ? 'completed' : '') + '">' +
+            '<div class="inst-top">' +
+              '<div>' +
+                '<div style="font-weight:800;font-size:0.9rem;">' + escapeHtml(iv.name) + ' — ' + Engine.formatCurrency(iv.amount, curr) + '</div>' +
+                '<div class="inst-badges">' +
+                  '<span class="inst-pill">' + escapeHtml(iv.frequencyText) + '</span>' +
+                  countBadge +
+                  readyBadge +
+                '</div>' +
+              '</div>' +
+              '<div class="row-actions">' +
+                (!iv.isCompleted ? '<button class="btn-mini" style="background:var(--primary);" data-pay-inst="' + iv.id + '">سداد قسط</button>' : '') +
+                '<button class="row-btn del" data-del-inst="' + iv.id + '" aria-label="حذف القسط">✕</button>' +
+              '</div>' +
+            '</div>' +
+            (!iv.isCompleted ? (
+              '<div class="progress-meta" style="margin-top:6px;">' +
+                '<span>المُجمّع: ' + Engine.formatCurrency(iv.accumulatedThisMonth, curr) + ' من ' + Engine.formatCurrency(iv.amount, curr) + '</span>' +
+                '<strong>يُعزل ' + Engine.formatCurrency(iv.monthlyShare, curr) + '/شهر</strong>' +
+              '</div>' +
+              '<div class="progress-track">' +
+                '<div class="progress-fill fill-safe" style="width:' + iv.progressPct + '%"></div>' +
+              '</div>'
+            ) : '') +
+          '</div>'
+        );
+      }).join('');
+    }
 
     document.getElementById('billsSummaryLabel').textContent =
       'معزول: ' + Engine.formatCurrency(calc.totalExpectedBills, curr);
@@ -2255,6 +2394,10 @@
       { id: uid(), amount: 65, categoryId: 'food', note: 'سوبر ماركت', date: dMinus1, fromJar: false, createdAt: Date.now() - 86400000 },
       { id: uid(), amount: 40, categoryId: 'family', note: 'مستلزمات أولاد', date: dMinus2, fromJar: false, createdAt: Date.now() - 172800000 }
     ];
+    appState.installments = [
+      { id: uid(), name: 'قسط المدرسة', amount: 900, everyMonths: 3, totalCount: 4, paidCount: 1, savedSoFar: 300 },
+      { id: uid(), name: 'فاتورة المياه', amount: 300, everyMonths: 3, totalCount: 0, paidCount: 0, savedSoFar: 100 }
+    ];
     appState.wishlist = [
       { id: uid(), name: 'سماعة بلوتوث', price: 350 },
       { id: uid(), name: 'خلاط مطبخ جديد', price: 950 }
@@ -2384,6 +2527,91 @@
         renderAll();
         showToast('تم حذف المصروف وإعادة الحساب');
         return;
+      }
+    });
+
+    // Installments Live Monthly Preview & Actions
+    function updateInstPreview() {
+      const amt = Engine.sanitizeAmount(document.getElementById('newInstAmount').value);
+      const every = Math.max(1, parseInt(document.getElementById('newInstEvery').value, 10) || 1);
+      const prevEl = document.getElementById('instMonthlyPreview');
+      if (amt > 0) {
+        const share = Math.ceil(amt / every);
+        prevEl.textContent = 'سيُعزل ' + Engine.formatCurrency(share, appState.settings.currency) +
+          ' شهرياً تلقائياً من ميزانيتك ليكون مبلغ القسط جاهزاً في موعده.';
+        prevEl.style.display = 'block';
+      } else {
+        prevEl.style.display = 'none';
+      }
+    }
+    document.getElementById('newInstAmount').addEventListener('input', updateInstPreview);
+    document.getElementById('newInstEvery').addEventListener('change', updateInstPreview);
+
+    document.getElementById('addInstBtn').addEventListener('click', function () {
+      const name = document.getElementById('newInstName').value.trim();
+      const amount = Engine.sanitizeAmount(document.getElementById('newInstAmount').value);
+      const everyMonths = Math.max(1, parseInt(document.getElementById('newInstEvery').value, 10) || 1);
+      const countRaw = parseInt(document.getElementById('newInstCount').value, 10);
+      const totalCount = isFinite(countRaw) && countRaw > 0 ? countRaw : 0;
+
+      if (!name || amount <= 0) {
+        showToast('أدخل اسم القسط ومبلغاً صحيحاً');
+        return;
+      }
+      appState.installments.push({
+        id: uid(),
+        name: name,
+        amount: amount,
+        everyMonths: everyMonths,
+        totalCount: totalCount,
+        paidCount: 0,
+        savedSoFar: 0
+      });
+      document.getElementById('newInstName').value = '';
+      document.getElementById('newInstAmount').value = '';
+      document.getElementById('newInstCount').value = '';
+      document.getElementById('instMonthlyPreview').style.display = 'none';
+      saveState();
+      renderAll();
+      showToast('تمت إضافة القسط وعزل نصيبه الشهري');
+    });
+
+    document.getElementById('installmentsList').addEventListener('click', function (e) {
+      const delBtn = e.target.closest('[data-del-inst]');
+      if (delBtn) {
+        const id = delBtn.getAttribute('data-del-inst');
+        appState.installments = appState.installments.filter(function (it) { return it.id !== id; });
+        saveState();
+        renderAll();
+        showToast('تم حذف القسط وإعادة حساب المتاح اليومي');
+        return;
+      }
+      const payBtn = e.target.closest('[data-pay-inst]');
+      if (payBtn) {
+        const id = payBtn.getAttribute('data-pay-inst');
+        const inst = appState.installments.find(function (it) { return it.id === id; });
+        if (!inst) return;
+        const m = Engine.computeInstallmentMetrics(inst);
+        const curr = appState.settings.currency;
+        const shortfall = Math.max(0, m.amount - m.accumulatedThisMonth);
+        const descText = shortfall > 0
+          ? 'مبلغ القسط ' + Engine.formatCurrency(m.amount, curr) + '، والمُجمّع له حالياً ' + Engine.formatCurrency(m.accumulatedThisMonth, curr) + ' (متبقي ' + Engine.formatCurrency(shortfall, curr) + ' ستدفعها من خارج الظرف). هل تريد تسجيل سداد هذا القسط؟'
+          : 'المبلغ المُجمّع (' + Engine.formatCurrency(m.accumulatedThisMonth, curr) + ') يكفي بالكامل لسداد القسط (' + Engine.formatCurrency(m.amount, curr) + '). هل تم السداد؟';
+        openActionModal({
+          title: 'تسجيل سداد: ' + inst.name,
+          desc: descText,
+          withInput: false,
+          confirmText: 'تم السداد',
+          onConfirm: function () {
+            inst.paidCount = (inst.paidCount || 0) + 1;
+            const leftover = Math.max(0, m.accumulatedThisMonth - m.amount);
+            // Subtract current month's reserved share since it was just spent on this payment
+            inst.savedSoFar = Math.max(0, leftover - m.monthlyShare);
+            saveState();
+            renderAll();
+            showToast('تم تسجيل سداد القسط بنجاح');
+          }
+        });
       }
     });
 
@@ -2671,6 +2899,13 @@
           appState.jarTransactions = [];
           appState.bills = appState.bills.map(function (b) {
             return Object.assign({}, b, { paid: false, actualAmount: null });
+          });
+          appState.installments = appState.installments.map(function (inst) {
+            const m = Engine.computeInstallmentMetrics(inst);
+            if (m.isCompleted) return inst;
+            return Object.assign({}, inst, {
+              savedSoFar: Math.round((inst.savedSoFar || 0) + m.monthlyShare)
+            });
           });
           saveState();
           renderAll();

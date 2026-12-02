@@ -1,7 +1,8 @@
 /**
  * Al-Mizan (الميزان) — Independent Offline Budget Engine
  * Pure, deterministic, zero-dependency calculation unit.
- * Can run in both Browser (window.BudgetEngine) and Node.js (module.exports).
+ * Supports Fixed Bills, Periodic Installments (every N months), Emergency Jar,
+ * Strict/Flexible Surplus Modes, and Day-by-Day Deterministic Replay.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
@@ -65,10 +66,6 @@
     return Math.floor((utc2 - utc1) / 86400000) + 1;
   }
 
-  /**
-   * Computes exact financial month bounds for a given date and startDay.
-   * Handles 28, 29 (leap year), 30, and 31-day months accurately.
-   */
   function getCycleBounds(todayStr, startDay) {
     const today = parseDateStr(todayStr);
     const y = today.getFullYear();
@@ -134,11 +131,48 @@
     return abs + ' يوماً';
   }
 
+  function frequencyLabel(everyMonths) {
+    const m = Math.max(1, Math.floor(Number(everyMonths) || 1));
+    if (m === 1) return 'شهرياً';
+    if (m === 2) return 'كل شهرين';
+    if (m === 12) return 'سنوياً';
+    return 'كل ' + m + ' شهور';
+  }
+
   /**
-   * Core Budget Calculation Engine.
-   * Deterministically replays the financial cycle day-by-day so any edit or deletion
-   * of any past expense, bill, or jar transfer recalculates everything accurately.
+   * Computes monthly reserve share and accumulated status for a single installment/periodic commitment.
    */
+  function computeInstallmentMetrics(inst) {
+    const amount = sanitizeAmount(inst.amount);
+    const everyMonths = Math.max(1, Math.floor(Number(inst.everyMonths) || 1));
+    const totalCount = Math.max(0, Math.floor(Number(inst.totalCount) || 0));
+    const paidCount = Math.max(0, Math.floor(Number(inst.paidCount) || 0));
+    const savedSoFar = sanitizeAmount(inst.savedSoFar || 0);
+    const isCompleted = totalCount > 0 && paidCount >= totalCount;
+    const monthlyShare = isCompleted ? 0 : Math.ceil(amount / everyMonths);
+    const accumulatedThisMonth = isCompleted ? savedSoFar : Math.round(savedSoFar + monthlyShare);
+    const progressPct = amount > 0 ? Math.min(100, Math.round((accumulatedThisMonth / amount) * 100)) : 0;
+    const isReadyToPay = !isCompleted && accumulatedThisMonth >= amount;
+    const remainingPayments = totalCount > 0 ? Math.max(0, totalCount - paidCount) : null;
+
+    return {
+      id: inst.id,
+      name: inst.name,
+      amount: amount,
+      everyMonths: everyMonths,
+      frequencyText: frequencyLabel(everyMonths),
+      totalCount: totalCount,
+      paidCount: paidCount,
+      remainingPayments: remainingPayments,
+      savedSoFar: savedSoFar,
+      monthlyShare: monthlyShare,
+      accumulatedThisMonth: accumulatedThisMonth,
+      progressPct: progressPct,
+      isReadyToPay: isReadyToPay,
+      isCompleted: isCompleted
+    };
+  }
+
   function calculateState(state, todayStrInput) {
     const settings = state.settings || {};
     const totalBudget = sanitizeAmount(settings.monthlyBudget);
@@ -150,6 +184,7 @@
     const cycle = getCycleBounds(todayStr, startDay);
 
     const bills = Array.isArray(state.bills) ? state.bills : [];
+    const installments = Array.isArray(state.installments) ? state.installments : [];
     const expenses = Array.isArray(state.expenses) ? state.expenses : [];
     const jarTransactions = Array.isArray(state.jarTransactions) ? state.jarTransactions : [];
     const categories = Array.isArray(state.categories) && state.categories.length
@@ -171,22 +206,32 @@
           ? sanitizeAmount(b.actualAmount)
           : expected;
         totalPaidBills += actual;
-        const diff = expected - actual; // positive = saved, negative = overrun
+        const diff = expected - actual;
         if (surplusMode === 'strict') {
           if (diff > 0) {
             billSavingsToJar += diff;
           } else if (diff < 0) {
-            billFlexibleAdjustment += diff; // reduces flexible budget
+            billFlexibleAdjustment += diff;
           }
         } else {
-          billFlexibleAdjustment += diff; // both savings & overrun adjust flexible budget
+          billFlexibleAdjustment += diff;
         }
       }
     }
 
-    const baseFlexibleBudget = Math.max(0, totalBudget - totalExpectedBills);
+    // 1b. Periodic Installments Monthly Reserve
+    const installmentViews = [];
+    let totalMonthlyInstallments = 0;
+    for (let i = 0; i < installments.length; i++) {
+      const m = computeInstallmentMetrics(installments[i]);
+      installmentViews.push(m);
+      totalMonthlyInstallments += m.monthlyShare;
+    }
 
-    // 2. Jar Transactions within cycle (dated so they don't retroactively alter past days)
+    const totalIsolatedFixed = totalExpectedBills + totalMonthlyInstallments;
+    const baseFlexibleBudget = Math.max(0, totalBudget - totalIsolatedFixed);
+
+    // 2. Jar Transactions within cycle
     const openingJarBalance = sanitizeAmount(settings.openingJarBalance || 0);
     let totalTransfersToBudget = 0;
     let totalDeficitCovered = 0;
@@ -215,7 +260,7 @@
       }
     }
 
-    // 3. Filter expenses belonging to current financial cycle
+    // 3. Cycle Expenses
     const cycleExpenses = [];
     const flexSpentByDate = {};
     let totalJarExpenses = 0;
@@ -238,12 +283,9 @@
     }
 
     const initialFlexiblePool = Math.max(0, baseFlexibleBudget + billFlexibleAdjustment);
-    const effectiveFlexibleBudget = Math.max(
-      0,
-      initialFlexiblePool + totalTransfersToBudget
-    );
+    const effectiveFlexibleBudget = Math.max(0, initialFlexiblePool + totalTransfersToBudget);
 
-    // 4. Day-by-day deterministic replay from cycleStart to today
+    // 4. Day-by-day deterministic replay
     let flexRemaining = initialFlexiblePool;
     let autoDailySurplusJar = 0;
     let todayDailyLimit = 0;
@@ -258,7 +300,6 @@
       const dStr = toDateStr(d);
       const remDaysFromD = Math.max(1, cycle.totalDays - offset);
 
-      // Apply any jar-to-budget transfer made on day d
       const addedToBudgetToday = toBudgetByDate[dStr] || 0;
       flexRemaining += addedToBudgetToday;
 
@@ -275,7 +316,6 @@
         todayDeficitCovered = coveredOnD;
         todayNetFlexSpent = netFlexSpentOnD;
       } else {
-        // Past completed day
         flexRemaining -= netFlexSpentOnD;
         let surplusMoved = 0;
         if (surplusMode === 'strict' && dayLimit > 0 && netFlexSpentOnD < dayLimit) {
@@ -312,7 +352,7 @@
       )
     );
 
-    // 6. Pace Indicator & Traffic Light
+    // 6. Pace & Traffic Light
     const netFlexSpentCycle = Math.max(0, totalFlexSpentCycle - totalDeficitCovered);
     const timeElapsedPct = Math.min(100, Math.max(0, (cycle.elapsedDays / cycle.totalDays) * 100));
     const budgetSpentPct = effectiveFlexibleBudget > 0
@@ -340,7 +380,7 @@
       ? (todayNetFlexSpent / todayDailyLimit) * 100
       : (todayNetFlexSpent > 0 ? 100 : 0);
 
-    let status = 'safe'; // 'safe' | 'warning' | 'austerity'
+    let status = 'safe';
     let statusLabel = 'أمان';
 
     if (
@@ -364,7 +404,7 @@
       ? Math.floor(remainingFlexEndOfToday / (availableToday < 0 ? futureDays : cycle.remainingDays))
       : 0;
 
-    // 7. Monthly Summary Analytics (Top category, Top weekday, Net savings/deficit)
+    // 7. Analytics
     const catTotals = {};
     for (let i = 0; i < categories.length; i++) {
       catTotals[categories[i].id] = 0;
@@ -412,6 +452,9 @@
       totalBudget: totalBudget,
       totalExpectedBills: totalExpectedBills,
       totalPaidBills: totalPaidBills,
+      totalMonthlyInstallments: totalMonthlyInstallments,
+      totalIsolatedFixed: totalIsolatedFixed,
+      installmentViews: installmentViews,
       baseFlexibleBudget: baseFlexibleBudget,
       effectiveFlexibleBudget: effectiveFlexibleBudget,
       todayDailyLimit: todayDailyLimit,
@@ -452,6 +495,8 @@
     sanitizeAmount: sanitizeAmount,
     formatNumber: formatNumber,
     formatCurrency: formatCurrency,
+    frequencyLabel: frequencyLabel,
+    computeInstallmentMetrics: computeInstallmentMetrics,
     calculateState: calculateState
   };
 }));

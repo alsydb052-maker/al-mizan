@@ -1,4 +1,4 @@
-const CACHE_NAME = 'al-mizan-v1';
+const CACHE_NAME = 'al-mizan-v2';
 const ASSETS = [
   './',
   './index.html',
